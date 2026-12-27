@@ -1,0 +1,84 @@
+name: Validate & Deploy GitHub Pages
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  validate-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate JSON schema & JS syntax
+        run: |
+          python3 - <<'PY'
+          import json, sys
+
+          REQUIRED_STR_FIELDS = [
+              "id", "term", "ipa_us", "cn_name", "roots", "category",
+              "origin", "insertion", "action", "synergy_antagonist",
+              "rehab_note", "example_en"
+          ]
+
+          with open("manifest.json", "r", encoding="utf-8") as f:
+              manifest = json.load(f)
+          assert isinstance(manifest, dict) and manifest.get("name"), "manifest.json invalid"
+
+          with open("data/anatomy_terms.json", "r", encoding="utf-8") as f:
+              items = json.load(f)
+          if not isinstance(items, list) or len(items) == 0:
+              sys.exit("data/anatomy_terms.json must be a non-empty JSON array")
+
+          seen_ids = set()
+          for idx, item in enumerate(items, start=1):
+              if not isinstance(item, dict):
+                  sys.exit(f"Item #{idx} must be an object")
+              for field in REQUIRED_STR_FIELDS:
+                  val = item.get(field)
+                  if not isinstance(val, str) or not val.strip():
+                      sys.exit(f"Item #{idx} ({item.get('id')}) missing/empty string field: {field}")
+              if not isinstance(item.get("verified"), bool):
+                  sys.exit(f"Item #{idx} ({item.get('id')}) field 'verified' must be boolean")
+              if item["id"] in seen_ids:
+                  sys.exit(f"Duplicate id found: {item['id']}")
+              seen_ids.add(item["id"])
+
+          print(f"Validated manifest.json and {len(items)} anatomy entries successfully.")
+          PY
+          node --check app.js
+          node --check sw.js
+          echo "JS syntax check passed."
+
+      - name: Stage static site files
+        run: |
+          rm -rf _site
+          mkdir -p _site
+          cp -r index.html styles.css app.js manifest.json sw.js data icons _site/
+          ls -la _site _site/data _site/icons
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

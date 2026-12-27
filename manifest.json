@@ -1,0 +1,26 @@
+{
+  "name": "功能解剖学与体态康复 · 4周闪卡",
+  "short_name": "解剖闪卡",
+  "description": "零依赖纯原生移动端离线闪卡工具，覆盖运动平面、方位术语与肩带/核心基础肌群。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0B0F14",
+  "theme_color": "#0B0F14",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
